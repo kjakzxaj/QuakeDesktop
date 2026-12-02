@@ -8,3 +8,6 @@ dist/*.exe
 dist/*.sha256
 
 assets/icon-source.jpg
+
+__pycache__/
+*.pyc
