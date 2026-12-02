@@ -1,0 +1,33 @@
+{
+	"FixedFileInfo": {
+		"FileVersion": { "Major": 1, "Minor": 0, "Patch": 0, "Build": 0 },
+		"ProductVersion": { "Major": 1, "Minor": 0, "Patch": 0, "Build": 0 },
+		"FileFlagsMask": "3f",
+		"FileFlags ": "00",
+		"FileOS": "040004",
+		"FileType": "01",
+		"FileSubType": "00"
+	},
+	"StringFileInfo": {
+		"Comments": "非官方 Windows 桌面客户端，用于调用 360 Quake 公开的官方 API。",
+		"CompanyName": "",
+		"FileDescription": "Quake 桌面端（非官方）",
+		"FileVersion": "1.0.0.0",
+		"InternalName": "QuakeDesktop",
+		"LegalCopyright": "© 2026",
+		"LegalTrademarks": "",
+		"OriginalFilename": "QuakeDesktop.exe",
+		"PrivateBuild": "",
+		"ProductName": "Quake 桌面端",
+		"ProductVersion": "1.0.0.0",
+		"SpecialBuild": ""
+	},
+	"VarFileInfo": {
+		"Translation": {
+			"LangID": "0804",
+			"CharsetID": "04B0"
+		}
+	},
+	"IconPath": "assets/icon.ico",
+	"ManifestPath": ""
+}

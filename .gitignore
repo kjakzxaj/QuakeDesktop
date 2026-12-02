@@ -1,0 +1,10 @@
+*.exe
+*.test
+*.out
+*.syso
+*.log
+.DS_Store
+dist/*.exe
+dist/*.sha256
+
+assets/icon-source.jpg
