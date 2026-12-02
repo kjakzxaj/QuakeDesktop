@@ -8,6 +8,7 @@ mkdir -p dist
 go run github.com/josephspurrier/goversioninfo/cmd/goversioninfo@v1.7.0 \
 	-64 -o rsrc_windows_amd64.syso versioninfo.json
 
+go vet ./...
 go test ./...
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H windowsgui" -o dist/QuakeDesktop.exe .
 cp -f README.txt dist/README.txt
