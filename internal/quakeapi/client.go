@@ -340,7 +340,7 @@ func mapHTTPStatus(status int, body []byte) error {
 	if status >= 500 {
 		return &APIError{Status: status, Message: "Quake 服务暂时不可用，请稍后重试。"}
 	}
-	if status >= 400 && status != 200 {
+	if status >= 400 {
 		return &APIError{Status: status, Message: pickMessage(body, "请求失败。")}
 	}
 	return nil
