@@ -363,6 +363,26 @@
     }
     .format-row label:hover { border-color: var(--line-strong); }
     .format-row input { accent-color: var(--accent); }
+    .collect-panel {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
+    }
+    .collect-hint { font-size: 12px; color: var(--muted); margin: 8px 0; line-height: 1.5; }
+    .collect-domains {
+      width: 100%;
+      box-sizing: border-box;
+      font-family: var(--mono, ui-monospace, monospace);
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-elevated);
+      color: var(--text);
+      resize: vertical;
+    }
     @media (max-width: 900px) {
       .main { grid-template-columns: 1fr; grid-template-rows: 1fr 40%; }
       .detail { border-left: 0; border-top: 1px solid var(--line); }
@@ -412,6 +432,22 @@
           <code data-fill="ip:1.1.1.1">ip:1.1.1.1</code>
         </div>
         <div>时间仅对付费用户生效，未填则按官方默认范围查询。</div>
+      </div>
+      <div class="collect-panel">
+        <strong>根域资产采集</strong>
+        <p class="collect-hint">按根域逐个查询，使用 Quake <code>domain:"根域"</code>（不用 hostname 子串），入库前再按后缀过滤，避免 <code>ztgame.com.video</code> 类误报。结果合并为一表，可导出。</p>
+        <textarea id="rootDomains" class="collect-domains" rows="2" placeholder="每行一个根域，例如：&#10;ztgame.com&#10;mobileztgame.com" spellcheck="false"></textarea>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:center;">
+          <label class="chip" style="border-radius:10px;">范围
+            <select id="collectScope" style="border:0;background:transparent;margin-left:4px;">
+              <option value="standard" selected>推荐 — domain:</option>
+              <option value="compact">精简 — domain:</option>
+              <option value="full">全面 — domain + cert</option>
+            </select>
+          </label>
+          <label class="chip"><input type="checkbox" id="collectCap" checked /> 合并不超过 2000 条</label>
+          <button type="button" class="primary" id="btnRootCollect">采集并展示</button>
+        </div>
       </div>
     </section>
 
@@ -858,6 +894,71 @@
     if (el("btnBatch")) el("btnBatch").disabled = busy || !canBatch;
   }
 
+  async function rootCollect() {
+    if (state.loading || state.exporting) return;
+    if (!state.hasKey) {
+      openSettings();
+      setStatus("请先在设置中保存 API Key。", "error");
+      return;
+    }
+    const domainsText = (el("rootDomains").value || "").trim();
+    if (!domainsText) {
+      setStatus("请填写至少一个根域名。", "error");
+      return;
+    }
+    const startTime = el("startTime").value.trim();
+    const endTime = el("endTime").value.trim();
+    state.loading = true;
+    el("btnRootCollect").disabled = true;
+    el("btnSearch").disabled = true;
+    setStatus("根域采集中…");
+    try {
+      const res = await fetch("/api/collect", {
+        method: "POST",
+        headers: { "X-Desktop-Token": TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: state.type,
+          domains_text: domainsText,
+          scope: el("collectScope").value,
+          cap_at_max: el("collectCap").checked,
+          start_time: startTime,
+          end_time: endTime,
+        }),
+      });
+      const ct = res.headers.get("content-type") || "";
+      let ev;
+      if (ct.includes("ndjson")) {
+        ev = await readNdjson(res, (p) => {
+          if (p.event === "progress") setStatus(p.message || `采集中… ${p.loaded || 0} 条`);
+        });
+      } else {
+        ev = await res.json().catch(() => ({}));
+      }
+      if (!ev || !ev.ok) {
+        setStatus((ev && ev.message) || "采集失败。", "error");
+        return;
+      }
+      state.rows = ev.rows || [];
+      state.raw = [];
+      state.total = ev.count || state.rows.length;
+      state.count = state.rows.length;
+      state.start = 0;
+      state.query = ev.query || "[采集]";
+      state.searched = true;
+      state.selected = -1;
+      el("query").value = state.query;
+      renderTable();
+      updatePager();
+      setStatus(ev.message || `采集完成，共 ${state.count} 条。`, "ok");
+    } catch (err) {
+      setStatus(err.message || "采集失败。", "error");
+    } finally {
+      state.loading = false;
+      el("btnRootCollect").disabled = false;
+      el("btnSearch").disabled = false;
+    }
+  }
+
   async function search(resetStart) {
     if (state.loading || state.exporting) return;
     if (!state.hasKey) {
@@ -1169,6 +1270,8 @@
     el("tabService").classList.remove("active");
   };
   el("btnSearch").onclick = () => search(true);
+  el("btnRootCollect").onclick = rootCollect;
+  el("btnRootCollect").onclick = rootCollect;
   el("query").addEventListener("keydown", e => { if (e.key === "Enter") search(true); });
   el("btnPrev").onclick = () => { state.start = Math.max(0, state.start - state.size); search(false); };
   el("btnNext").onclick = () => { state.start = state.start + state.size; search(false); };

@@ -60,6 +60,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/key/clear", s.handleClearKey)
 	mux.HandleFunc("POST /api/search", s.handleSearch)
 	mux.HandleFunc("POST /api/export", s.handleExport)
+	mux.HandleFunc("POST /api/collect/preview", s.handleCollectPreview)
+	mux.HandleFunc("POST /api/collect", s.handleCollect)
 	mux.HandleFunc("GET /", s.handleUI)
 	return s.protect(mux)
 }
